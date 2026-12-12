@@ -14,7 +14,7 @@ Bot sencillo en Python para restringir automáticamente a los nuevos miembros de
 - Los incumplimientos por usuario y grupo se guardan en SQLite y sobreviven a reinicios; una verificación superada no borra el antecedente.
 - Las verificaciones pendientes también se guardan en SQLite y sobreviven a reinicios del proceso.
 
-La pregunta y la respuesta se configuran al principio de `bot.py`, en `QUESTION` y `ANSWER`.
+La pregunta y la respuesta se configuran en el archivo `.env`, en `VERIFICATION_QUESTION` y `VERIFICATION_ANSWER`. La respuesta se compara sin distinguir mayúsculas/minúsculas y quitando espacios al principio y al final.
 
 ## Requisitos
 
