@@ -29,8 +29,11 @@ load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 DB_PATH = Path(os.getenv("BOT_DB_PATH", "./verification.sqlite3"))
-QUESTION = "¿Cuáles son las dos iniciales de la banda criminal del Viruelo, que coinciden con las suyas propias?"
-ANSWER = "ps"
+QUESTION = os.getenv(
+    "VERIFICATION_QUESTION",
+    "¿Cuáles son las dos iniciales de la banda criminal del Viruelo, que coinciden con las suyas propias?",
+)
+ANSWER = os.getenv("VERIFICATION_ANSWER", "ps").strip().casefold()
 ATTEMPT_LIMIT = 3
 TIME_LIMIT_SECONDS = 2 * 60
 EXPIRY_POLL_SECONDS = 5
@@ -199,11 +202,6 @@ def get_expired() -> list[tuple[int, int]]:
         return [(int(row["chat_id"]), int(row["user_id"])) for row in rows]
 
 
-def is_expired(chat_id: int, user_id: int) -> bool:
-    row = get_pending(chat_id, user_id)
-    return row is None or int(row["expires_at"]) <= int(time.time())
-
-
 def restricted_permissions() -> ChatPermissions:
     # Disable every regular message/media type while leaving the user in the group.
     return ChatPermissions(
@@ -291,7 +289,18 @@ async def process_new_member(bot, chat_id: int, user) -> None:
         return
     existing = get_pending(chat_id, user.id)
     if existing is not None and int(existing["expires_at"]) > int(time.time()):
-        return  # The message and chat_member updates can describe the same join.
+        # A pending verification exists. Re-apply the restriction in case the
+        # user left and rejoined (which resets their permissions to group defaults).
+        try:
+            await bot.restrict_chat_member(
+                chat_id=chat_id,
+                user_id=user.id,
+                permissions=restricted_permissions(),
+                use_independent_chat_permissions=True,
+            )
+        except TelegramError:
+            log.warning("Could not re-restrict user %s in %s after rejoin", user.id, chat_id)
+        return
 
     me = await bot.get_me()
     if user.id == me.id:
