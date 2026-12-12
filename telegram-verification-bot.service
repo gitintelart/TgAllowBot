@@ -1,0 +1,23 @@
+[Unit]
+Description=Telegram group verification bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=telegrambot
+Group=telegrambot
+WorkingDirectory=/opt/telegram-verification-bot
+ExecStart=/opt/telegram-verification-bot/.venv/bin/python bot.py
+Restart=on-failure
+RestartSec=10
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/telegram-verification-bot
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
